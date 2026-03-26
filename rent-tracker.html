@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiraya Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0e0c;
+  --surface: #1a1814;
+  --surface2: #231f1a;
+  --border: #2e2820;
+  --gold: #d4a843;
+  --gold-dim: #8a6a25;
+  --amber: #f0a500;
+  --red: #e05252;
+  --green: #52a87c;
+  --blue: #5a9fd4;
+  --text: #e8dcc8;
+  --text-dim: #7a6e5e;
+  --text-mid: #b0a090;
+  --accent: #c4853a;
+  --carry: #a07de0;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(212,168,67,.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(196,133,58,.04) 0%, transparent 50%);
+  pointer-events:none; z-index:0;
+}
+.app { position:relative; z-index:1; max-width:1140px; margin:0 auto; padding:24px 16px; }
+
+/* Header */
+.header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:28px; padding-bottom:18px; border-bottom:1px solid var(--border);
+  flex-wrap:wrap; gap:12px;
+}
+.header-left h1 {
+  font-family:'Rajdhani',sans-serif; font-size:2.1rem; font-weight:700;
+  letter-spacing:2px; color:var(--gold); text-transform:uppercase;
+}
+.header-left p { color:var(--text-dim); font-size:.75rem; letter-spacing:1px; text-transform:uppercase; margin-top:2px; }
+.header-right { display:flex; align-items:center; gap:10px; }
+
+.month-nav {
+  display:flex; align-items:center; gap:10px;
+  background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:7px 14px;
+}
+.month-nav button {
+  background:none; border:none; color:var(--gold); font-size:1.2rem;
+  cursor:pointer; padding:2px 6px; border-radius:4px; transition:background .2s;
+}
+.month-nav button:hover { background:var(--border); }
+.month-nav span {
+  font-family:'Rajdhani',sans-serif; font-size:1rem; font-weight:600;
+  letter-spacing:1px; color:var(--text); min-width:130px; text-align:center;
+}
+
+.sync-btn {
+  background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  color:var(--text-mid); font-family:'Rajdhani',sans-serif; font-size:.85rem;
+  font-weight:600; letter-spacing:1px; padding:8px 14px; cursor:pointer;
+  transition:all .2s; display:flex; align-items:center; gap:6px;
+}
+.sync-btn:hover { border-color:var(--blue); color:var(--blue); }
+.sync-btn.syncing { color:var(--amber); border-color:var(--amber); animation:pulse 1s infinite; }
+.sync-btn.synced { color:var(--green); border-color:var(--green); }
+.sync-btn.error { color:var(--red); border-color:var(--red); }
+
+.settings-btn {
+  background:var(--surface); border:1px solid var(--border); border-radius:8px;
+  color:var(--text-dim); font-size:1rem; padding:8px 12px; cursor:pointer;
+  transition:all .2s;
+}
+.settings-btn:hover { border-color:var(--gold-dim); color:var(--gold); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* Summary */
+.summary-bar {
+  display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:24px;
+}
+.summary-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:14px 16px; position:relative; overflow:hidden;
+}
+.summary-card::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:2px;
+}
+.summary-card.gold::before { background:var(--gold); }
+.summary-card.green::before { background:var(--green); }
+.summary-card.red::before { background:var(--red); }
+.summary-card.amber::before { background:var(--amber); }
+.summary-card.carry::before { background:var(--carry); }
+.summary-card .label { font-size:.65rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+.summary-card .value { font-family:'Rajdhani',sans-serif; font-size:1.5rem; font-weight:700; color:var(--text); }
+.summary-card.gold .value { color:var(--gold); }
+.summary-card.green .value { color:var(--green); }
+.summary-card.red .value { color:var(--red); }
+.summary-card.amber .value { color:var(--amber); }
+.summary-card.carry .value { color:var(--carry); }
+
+/* Tenant grid */
+.tenant-grid { display:flex; flex-direction:column; gap:14px; }
+
+.tenant-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  overflow:hidden; transition:border-color .2s;
+}
+.tenant-card:hover { border-color:var(--gold-dim); }
+
+.tenant-header {
+  display:grid; grid-template-columns:260px 1fr 1fr 1fr 1fr auto;
+  align-items:center; gap:12px; padding:14px 18px; cursor:pointer;
+  background:var(--surface2);
+}
+.tenant-info { display:flex; align-items:center; gap:10px; }
+.tenant-avatar {
+  width:40px; height:40px; border-radius:50%;
+  background:linear-gradient(135deg,var(--gold-dim),var(--accent));
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Rajdhani',sans-serif; font-size:1rem; font-weight:700;
+  color:var(--bg); flex-shrink:0;
+}
+.tenant-name { font-family:'Rajdhani',sans-serif; font-size:1.05rem; font-weight:600; color:var(--text); }
+.tenant-room { font-size:.7rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:.8px; margin-top:1px; }
+.stat-block { text-align:center; }
+.stat-block .stat-label { font-size:.62rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:.8px; margin-bottom:3px; }
+.stat-block .stat-value { font-family:'Rajdhani',sans-serif; font-size:1.05rem; font-weight:600; }
+.stat-block .carry-sub { font-size:.62rem; color:var(--carry); margin-top:1px; }
+
+.due-badge {
+  font-family:'Rajdhani',sans-serif; font-size:.82rem; font-weight:600;
+  padding:4px 11px; border-radius:20px; white-space:nowrap;
+}
+.due-badge.paid { background:rgba(82,168,124,.15); color:var(--green); border:1px solid rgba(82,168,124,.3); }
+.due-badge.partial { background:rgba(240,165,0,.12); color:var(--amber); border:1px solid rgba(240,165,0,.3); }
+.due-badge.unpaid { background:rgba(224,82,82,.12); color:var(--red); border:1px solid rgba(224,82,82,.3); }
+.due-badge.carryover { background:rgba(160,125,224,.12); color:var(--carry); border:1px solid rgba(160,125,224,.3); }
+
+.expand-btn {
+  background:none; border:none; color:var(--text-dim); font-size:1rem;
+  cursor:pointer; padding:4px; transition:color .2s,transform .3s;
+  display:flex; align-items:center;
+}
+.expand-btn.open { transform:rotate(180deg); color:var(--gold); }
+
+/* Body */
+.tenant-body {
+  display:none; padding:20px; border-top:1px solid var(--border);
+  gap:22px; grid-template-columns:1fr 1fr;
+}
+.tenant-body.open { display:grid; }
+.body-section h4 {
+  font-family:'Rajdhani',sans-serif; font-size:.78rem; letter-spacing:2px;
+  color:var(--gold); text-transform:uppercase; margin-bottom:12px;
+  padding-bottom:7px; border-bottom:1px solid var(--border);
+}
+
+/* Billing rows */
+.bill-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:9px 12px; background:var(--bg); border:1px solid var(--border);
+  border-radius:7px; margin-bottom:6px;
+}
+.bill-row .br-label { font-size:.78rem; color:var(--text-dim); }
+.bill-row .br-value { font-family:'Rajdhani',sans-serif; font-size:1.1rem; font-weight:600; }
+.bill-row.carry-row { border-color:rgba(160,125,224,.35); background:rgba(160,125,224,.05); }
+.bill-row.carry-row .br-label { color:var(--carry); }
+.bill-row.carry-row .br-value { color:var(--carry); }
+.bill-row.total-row { border-color:var(--gold-dim); }
+.bill-row.total-row .br-label { color:var(--gold); font-weight:600; }
+.bill-row.total-row .br-value { color:var(--gold); font-size:1.25rem; }
+.bill-row.due-row { border-color:rgba(224,82,82,.4); }
+.bill-row.due-row .br-value { color:var(--red); }
+.bill-row.cleared-row { border-color:rgba(82,168,124,.4); }
+.bill-row.cleared-row .br-value { color:var(--green); }
+
+/* Field rows */
+.field-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:10px; gap:8px;
+}
+.field-row label { font-size:.78rem; color:var(--text-dim); white-space:nowrap; }
+.field-row input {
+  background:var(--bg); border:1px solid var(--border); border-radius:6px;
+  color:var(--text); font-family:'Rajdhani',sans-serif; font-size:.95rem; font-weight:600;
+  padding:7px 11px; width:130px; outline:none; transition:border-color .2s; text-align:right;
+}
+.field-row input:focus { border-color:var(--gold); }
+
+.elec-calc {
+  background:var(--bg); border:1px solid var(--border); border-radius:7px;
+  padding:10px 12px; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.elec-calc span { font-size:.75rem; color:var(--text-dim); }
+.elec-calc strong { font-family:'Rajdhani',sans-serif; font-size:1.1rem; font-weight:700; color:var(--amber); }
+
+/* Progress */
+.progress-wrap { margin:12px 0; }
+.progress-bar-bg { height:4px; background:var(--border); border-radius:4px; overflow:hidden; }
+.progress-bar-fill { height:100%; border-radius:4px; transition:width .5s ease; }
+
+/* Payments */
+.payment-entry {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 11px; background:var(--bg); border:1px solid var(--border);
+  border-radius:6px; margin-bottom:7px;
+}
+.payment-date { font-size:.75rem; color:var(--text-dim); }
+.payment-amount { font-family:'Rajdhani',sans-serif; font-size:1rem; font-weight:600; color:var(--green); }
+.payment-note { font-size:.7rem; color:var(--text-dim); margin-top:1px; }
+.del-btn {
+  background:none; border:none; color:var(--text-dim); cursor:pointer;
+  font-size:.85rem; padding:2px 6px; border-radius:4px; transition:color .2s,background .2s;
+  margin-left:6px;
+}
+.del-btn:hover { color:var(--red); background:rgba(224,82,82,.1); }
+.no-payments { text-align:center; color:var(--text-dim); font-size:.78rem; padding:18px 0; font-style:italic; }
+
+.add-payment-btn {
+  width:100%; padding:9px; background:none; border:1px dashed var(--gold-dim);
+  border-radius:7px; color:var(--gold); font-family:'Rajdhani',sans-serif;
+  font-size:.88rem; font-weight:600; letter-spacing:1px; cursor:pointer;
+  transition:background .2s,border-color .2s; margin-top:6px;
+}
+.add-payment-btn:hover { background:rgba(212,168,67,.07); border-color:var(--gold); }
+
+.add-payment-form {
+  display:none; background:var(--bg); border:1px solid var(--gold-dim);
+  border-radius:7px; padding:12px; margin-top:7px; flex-direction:column; gap:10px;
+}
+.add-payment-form.open { display:flex; }
+.form-row { display:flex; gap:10px; align-items:flex-end; }
+.form-field { flex:1; }
+.form-field label { display:block; font-size:.7rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:.8px; margin-bottom:5px; }
+.form-field input {
+  width:100%; background:var(--surface); border:1px solid var(--border);
+  border-radius:6px; color:var(--text); font-family:'Rajdhani',sans-serif;
+  font-size:.95rem; font-weight:600; padding:8px 11px; outline:none; transition:border-color .2s;
+}
+.form-field input:focus { border-color:var(--gold); }
+
+/* Buttons */
+.btn-save {
+  background:var(--gold); border:none; border-radius:6px; color:var(--bg);
+  font-family:'Rajdhani',sans-serif; font-size:.88rem; font-weight:700;
+  letter-spacing:1px; padding:8px 16px; cursor:pointer; transition:background .2s; white-space:nowrap;
+}
+.btn-save:hover { background:var(--amber); }
+.btn-cancel {
+  background:none; border:1px solid var(--border); border-radius:6px;
+  color:var(--text-dim); font-family:'Rajdhani',sans-serif; font-size:.88rem;
+  padding:8px 13px; cursor:pointer; transition:border-color .2s,color .2s; white-space:nowrap;
+}
+.btn-cancel:hover { border-color:var(--text-dim); color:var(--text); }
+.btn-full {
+  background:none; border:1px solid rgba(240,165,0,.4); border-radius:6px;
+  color:var(--amber); font-family:'Rajdhani',sans-serif; font-size:.82rem;
+  padding:8px 11px; cursor:pointer; transition:all .2s; white-space:nowrap;
+}
+.btn-full:hover { background:rgba(240,165,0,.1); }
+.btn-edit {
+  width:100%; padding:8px; background:none; border:1px solid var(--border);
+  border-radius:7px; color:var(--text-dim); font-family:'Rajdhani',sans-serif;
+  font-size:.8rem; font-weight:600; letter-spacing:1px; cursor:pointer;
+  transition:all .2s; margin-top:10px;
+}
+.btn-edit:hover { border-color:var(--gold-dim); color:var(--gold); }
+
+/* Carry over banner */
+.carry-banner {
+  background:rgba(160,125,224,.08); border:1px solid rgba(160,125,224,.3);
+  border-radius:8px; padding:10px 14px; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.carry-banner .cb-label { font-size:.75rem; color:var(--carry); display:flex; align-items:center; gap:6px; }
+.carry-banner .cb-value { font-family:'Rajdhani',sans-serif; font-size:1.2rem; font-weight:700; color:var(--carry); }
+
+/* Modal */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.75);
+  z-index:100; align-items:center; justify-content:center; backdrop-filter:blur(4px);
+}
+.modal-overlay.open { display:flex; }
+.modal {
+  background:var(--surface); border:1px solid var(--gold-dim); border-radius:14px;
+  padding:26px; width:420px; max-width:96vw; max-height:90vh; overflow-y:auto;
+}
+.modal h3 {
+  font-family:'Rajdhani',sans-serif; font-size:1.25rem; font-weight:700;
+  letter-spacing:1px; color:var(--gold); margin-bottom:18px; text-transform:uppercase;
+}
+.modal .mfield { margin-bottom:14px; }
+.modal .mfield label {
+  display:block; font-size:.7rem; color:var(--text-dim);
+  text-transform:uppercase; letter-spacing:.8px; margin-bottom:5px;
+}
+.modal .mfield input, .modal .mfield textarea {
+  width:100%; background:var(--bg); border:1px solid var(--border);
+  border-radius:6px; color:var(--text); font-family:'Noto Sans',sans-serif;
+  font-size:.9rem; padding:9px 13px; outline:none; transition:border-color .2s;
+}
+.modal .mfield input:focus, .modal .mfield textarea:focus { border-color:var(--gold); }
+.modal .mfield textarea { resize:vertical; min-height:60px; }
+.modal .modal-btns { display:flex; gap:8px; margin-top:20px; }
+.modal-divider { border:none; border-top:1px solid var(--border); margin:18px 0; }
+.modal-note {
+  background:rgba(90,159,212,.08); border:1px solid rgba(90,159,212,.25);
+  border-radius:8px; padding:10px 13px; font-size:.78rem; color:var(--blue);
+  line-height:1.6; margin-bottom:14px;
+}
+.modal-note a { color:var(--amber); }
+.modal-note code {
+  background:rgba(255,255,255,.08); padding:1px 5px; border-radius:3px; font-size:.85em;
+}
+.modal-success {
+  background:rgba(82,168,124,.1); border:1px solid rgba(82,168,124,.3);
+  border-radius:7px; padding:9px 12px; font-size:.8rem; color:var(--green);
+  margin-top:10px; display:none;
+}
+.modal-success.show { display:block; }
+.modal-error {
+  background:rgba(224,82,82,.1); border:1px solid rgba(224,82,82,.3);
+  border-radius:7px; padding:9px 12px; font-size:.8rem; color:var(--red);
+  margin-top:10px; display:none;
+}
+.modal-error.show { display:block; }
+
+/* Sync status indicator */
+.sync-status { font-size:.7rem; letter-spacing:.5px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--gold-dim); }
+
+@media(max-width:750px){
+  .summary-bar { grid-template-columns:repeat(2,1fr); }
+  .tenant-header { grid-template-columns:1fr auto; }
+  .tenant-header .stat-block { display:none; }
+  .tenant-body { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>🏠 Kiraya Tracker</h1>
+      <p>Rent &amp; Electricity Management</p>
+    </div>
+    <div class="header-right">
+      <button class="sync-btn" id="syncBtn" onclick="syncNow()" title="Sync to cloud">
+        <span id="syncIcon">☁</span>
+        <span id="syncLabel">SYNC</span>
+      </button>
+      <button class="settings-btn" onclick="openSettings()" title="Cloud Settings">⚙</button>
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">&#8249;</button>
+        <span id="monthLabel"></span>
+        <button onclick="changeMonth(1)">&#8250;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-bar">
+    <div class="summary-card gold"><div class="label">Current Bill</div><div class="value" id="sumTotal">₹0</div></div>
+    <div class="summary-card carry"><div class="label">Carried Over</div><div class="value" id="sumCarry">₹0</div></div>
+    <div class="summary-card green"><div class="label">Collected</div><div class="value" id="sumCollected">₹0</div></div>
+    <div class="summary-card red"><div class="label">Total Due</div><div class="value" id="sumDue">₹0</div></div>
+    <div class="summary-card amber"><div class="label">Cleared</div><div class="value" id="sumCleared">0/5</div></div>
+  </div>
+
+  <div class="tenant-grid" id="tenantGrid"></div>
+</div>
+
+<!-- Edit Tenant Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3>✎ Edit Tenant</h3>
+    <div class="mfield"><label>Name</label><input type="text" id="editName"></div>
+    <div class="mfield"><label>Room / Flat</label><input type="text" id="editRoom"></div>
+    <div class="mfield"><label>Monthly Rent (₹)</label><input type="number" id="editRent"></div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveEdit()">SAVE</button>
+      <button class="btn-cancel" onclick="closeModal('editModal')">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>☁ Cloud Sync Setup</h3>
+    <div class="modal-note">
+      Uses <strong>JSONBin.io</strong> — completely free. No card required.<br><br>
+      Steps: <br>
+      1. Go to <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> and sign up free<br>
+      2. Go to <strong>API Keys</strong> and copy your <code>Master Key</code><br>
+      3. Paste it below and click <strong>CONNECT</strong><br><br>
+      Your data will sync across all devices using the same key.
+    </div>
+    <div class="mfield">
+      <label>JSONBin Master Key</label>
+      <input type="password" id="jsonbinKey" placeholder="$2b$10$...">
+    </div>
+    <div class="mfield">
+      <label>Bin ID <small style="color:var(--text-dim)">(auto-filled after first connect)</small></label>
+      <input type="text" id="jsonbinBinId" placeholder="Leave blank to create new">
+    </div>
+    <div id="settingsSuccess" class="modal-success"></div>
+    <div id="settingsError" class="modal-error"></div>
+    <div class="modal-btns">
+      <button class="btn-save" onclick="saveSettings()">CONNECT</button>
+      <button class="btn-cancel" onclick="closeModal('settingsModal')">CLOSE</button>
+      <button class="btn-cancel" style="color:var(--red);border-color:rgba(224,82,82,.3);margin-left:auto" onclick="clearCloudSettings()">CLEAR</button>
+    </div>
+    <hr class="modal-divider">
+    <div style="font-size:.72rem;color:var(--text-dim);line-height:1.8">
+      <strong style="color:var(--text-mid)">How it works:</strong><br>
+      • All data is saved locally first (works offline)<br>
+      • Click ☁ SYNC button to push changes to cloud<br>
+      • On a new device, enter the same key + Bin ID to pull your data<br>
+      • Free tier: unlimited reads/writes for personal use
+    </div>
+  </div>
+</div>
+
+<script>
+const RATE = 6;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let currentMonth = new Date().getMonth();
+let currentYear = new Date().getFullYear();
+let editingTenantId = null;
+
+/* ─── Data helpers ─── */
+function loadData() {
+  try {
+    const r = localStorage.getItem('kiraya_v3');
+    if (r) return JSON.parse(r);
+  } catch(e){}
+  return { tenants: defaultTenants(), months: {} };
+}
+function saveData(data) {
+  localStorage.setItem('kiraya_v3', JSON.stringify(data));
+}
+function defaultTenants() {
+  return [1,2,3,4,5].map(i => ({ id:i, name:`Tenant ${i}`, room:`Room ${i}`, rent:5000 }));
+}
+function getMonthKey(m, y) {
+  m = m ?? currentMonth; y = y ?? currentYear;
+  return `${y}-${String(m+1).padStart(2,'0')}`;
+}
+function ensureTenantMonth(data, tenantId, mkey) {
+  if (!data.months[mkey]) data.months[mkey] = {};
+  if (!data.months[mkey][tenantId]) {
+    data.months[mkey][tenantId] = { units:0, payments:[] };
+  }
+  return data.months[mkey][tenantId];
+}
+function getTM(data, tenantId) {
+  return ensureTenantMonth(data, tenantId, getMonthKey());
+}
+
+/* ─── Calculations ─── */
+function calcCurrentBill(data, tenantId) {
+  const tenant = data.tenants.find(t => t.id === tenantId);
+  const tm = getTM(data, tenantId);
+  return tenant.rent + (tm.units * RATE);
+}
+function calcPaidThisMonth(data, tenantId) {
+  const tm = getTM(data, tenantId);
+  return tm.payments.reduce((s, p) => s + p.amount, 0);
+}
+
+/* Carryover = unpaid balance from ALL previous months */
+function calcCarryover(data, tenantId) {
+  const mkey = getMonthKey();
+  let carry = 0;
+  const sortedKeys = Object.keys(data.months).sort();
+  for (const key of sortedKeys) {
+    if (key >= mkey) continue; // only past months
+    const tm = data.months[key][tenantId];
+    if (!tm) continue;
+    const tenant = data.tenants.find(t => t.id === tenantId);
+    const bill = tenant.rent + (tm.units * RATE);
+    const paid = tm.payments.reduce((s, p) => s + p.amount, 0);
+    const due = bill - paid;
+    if (due > 0) carry += due;
+  }
+  return carry;
+}
+
+function calcGrandTotal(data, tenantId) {
+  return calcCurrentBill(data, tenantId) + calcCarryover(data, tenantId);
+}
+function calcTotalPaid(data, tenantId) {
+  // Total paid this month
+  return calcPaidThisMonth(data, tenantId);
+}
+function calcFinalDue(data, tenantId) {
+  return calcGrandTotal(data, tenantId) - calcPaidThisMonth(data, tenantId);
+}
+
+/* ─── Render ─── */
+function render() {
+  const data = loadData();
+  document.getElementById('monthLabel').textContent = `${MONTHS[currentMonth]} ${currentYear}`;
+
+  let totalBill=0, totalCarry=0, totalCollected=0, cleared=0;
+  data.tenants.forEach(t => {
+    const bill = calcCurrentBill(data, t.id);
+    const carry = calcCarryover(data, t.id);
+    const paid = calcPaidThisMonth(data, t.id);
+    totalBill += bill; totalCarry += carry; totalCollected += paid;
+    if (paid >= bill + carry) cleared++;
+  });
+  const totalDue = Math.max(0, totalBill + totalCarry - totalCollected);
+  document.getElementById('sumTotal').textContent = '₹'+fmt(totalBill);
+  document.getElementById('sumCarry').textContent = '₹'+fmt(totalCarry);
+  document.getElementById('sumCollected').textContent = '₹'+fmt(totalCollected);
+  document.getElementById('sumDue').textContent = '₹'+fmt(totalDue);
+  document.getElementById('sumCleared').textContent = `${cleared}/5`;
+
+  const grid = document.getElementById('tenantGrid');
+  const openCards = Array.from(grid.querySelectorAll('.tenant-body.open')).map(el => el.dataset.tid);
+  const openForms = Array.from(grid.querySelectorAll('.add-payment-form.open')).map(el => el.dataset.tid);
+  grid.innerHTML = '';
+
+  data.tenants.forEach(tenant => {
+    const tm = getTM(data, tenant.id);
+    const currentBill = calcCurrentBill(data, tenant.id);
+    const carry = calcCarryover(data, tenant.id);
+    const grandTotal = currentBill + carry;
+    const paid = calcPaidThisMonth(data, tenant.id);
+    const due = grandTotal - paid;
+    const pct = grandTotal > 0 ? Math.min(100, Math.round((paid/grandTotal)*100)) : 100;
+    const elecCost = tm.units * RATE;
+    const initials = tenant.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    const isOpen = openCards.includes(String(tenant.id));
+    const formOpen = openForms.includes(String(tenant.id));
+
+    let statusClass='unpaid', statusText='₹'+fmt(due)+' DUE';
+    if (due<=0) { statusClass='paid'; statusText='✓ PAID'; }
+    else if (paid>0) { statusClass='partial'; statusText='₹'+fmt(due)+' LEFT'; }
+    else if (carry>0) { statusClass='carryover'; statusText='₹'+fmt(due)+' DUE*'; }
+
+    const card = document.createElement('div');
+    card.className = 'tenant-card';
+    card.innerHTML = `
+      <div class="tenant-header" onclick="toggleCard(${tenant.id})">
+        <div class="tenant-info">
+          <div class="tenant-avatar">${initials}</div>
+          <div>
+            <div class="tenant-name">${tenant.name}</div>
+            <div class="tenant-room">${tenant.room}</div>
+          </div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Rent</div>
+          <div class="stat-value" style="color:var(--text-mid)">₹${fmt(tenant.rent)}</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Electricity</div>
+          <div class="stat-value" style="color:var(--amber)">₹${fmt(elecCost)}</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Carried Over</div>
+          <div class="stat-value" style="color:${carry>0?'var(--carry)':'var(--text-dim)'}">₹${fmt(carry)}</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Grand Total</div>
+          <div class="stat-value" style="color:var(--gold)">₹${fmt(grandTotal)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="due-badge ${statusClass}">${statusText}</span>
+          <button class="expand-btn ${isOpen?'open':''}" tabindex="-1">▾</button>
+        </div>
+      </div>
+
+      <div class="tenant-body ${isOpen?'open':''}" data-tid="${tenant.id}">
+        <!-- LEFT: billing -->
+        <div>
+          <div class="body-section">
+            <h4>Bill — ${MONTHS[currentMonth]} ${currentYear}</h4>
+            <div class="field-row">
+              <label>Monthly Rent (₹)</label>
+              <input type="number" value="${tenant.rent}" onchange="updateRent(${tenant.id},this.value)" onclick="event.stopPropagation()">
+            </div>
+            <div class="field-row">
+              <label>Electricity Units</label>
+              <input type="number" value="${tm.units}" min="0" onchange="updateUnits(${tenant.id},this.value)" onclick="event.stopPropagation()">
+            </div>
+            <div class="elec-calc">
+              <span>${tm.units} units × ₹${RATE}/unit</span>
+              <strong>₹${fmt(elecCost)}</strong>
+            </div>
+
+            ${carry > 0 ? `
+            <div class="carry-banner">
+              <span class="cb-label">⚠ Previous Months Due</span>
+              <span class="cb-value">₹${fmt(carry)}</span>
+            </div>` : ''}
+
+            <div class="bill-row">
+              <span class="br-label">Rent</span>
+              <span class="br-value" style="color:var(--text-mid)">₹${fmt(tenant.rent)}</span>
+            </div>
+            <div class="bill-row">
+              <span class="br-label">+ Electricity</span>
+              <span class="br-value" style="color:var(--amber)">₹${fmt(elecCost)}</span>
+            </div>
+            ${carry > 0 ? `
+            <div class="bill-row carry-row">
+              <span class="br-label">+ Carried Over Dues</span>
+              <span class="br-value">₹${fmt(carry)}</span>
+            </div>` : ''}
+            <div class="bill-row total-row">
+              <span class="br-label">GRAND TOTAL</span>
+              <span class="br-value">₹${fmt(grandTotal)}</span>
+            </div>
+            <div class="bill-row">
+              <span class="br-label">Paid This Month</span>
+              <span class="br-value" style="color:var(--green)">₹${fmt(paid)}</span>
+            </div>
+            <div class="bill-row ${due>0?'due-row':'cleared-row'}">
+              <span class="br-label" style="font-weight:600">BALANCE DUE</span>
+              <span class="br-value">${due>0?'₹'+fmt(due):'✓ CLEARED'}</span>
+            </div>
+
+            <div class="progress-wrap">
+              <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+                <span style="font-size:.68rem;color:var(--text-dim)">Payment progress</span>
+                <span style="font-size:.68rem;color:var(--text-dim)">${pct}%</span>
+              </div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" style="width:${pct}%;background:${pct>=100?'var(--green)':pct>50?'var(--amber)':'var(--red)'}"></div>
+              </div>
+            </div>
+
+            <button class="btn-edit" onclick="openEditModal(${tenant.id});event.stopPropagation()">✎ EDIT TENANT INFO</button>
+          </div>
+        </div>
+
+        <!-- RIGHT: payments -->
+        <div>
+          <div class="body-section">
+            <h4>Payment History — ${MONTHS[currentMonth]}</h4>
+            <div id="log-${tenant.id}">
+              ${tm.payments.length===0 ? '<div class="no-payments">No payments recorded this month</div>' :
+                tm.payments.map((p,i) => `
+                  <div class="payment-entry">
+                    <div>
+                      <div class="payment-date">📅 ${p.date}</div>
+                      ${p.note ? `<div class="payment-note">${p.note}</div>` : ''}
+                    </div>
+                    <span class="payment-amount">+₹${fmt(p.amount)}</span>
+                    <button class="del-btn" onclick="deletePayment(${tenant.id},${i});event.stopPropagation()">✕</button>
+                  </div>`).join('')}
+            </div>
+
+            <button class="add-payment-btn" onclick="togglePayForm(${tenant.id});event.stopPropagation()">+ RECORD PAYMENT</button>
+            <div class="add-payment-form ${formOpen?'open':''}" id="payform-${tenant.id}" data-tid="${tenant.id}">
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Date</label>
+                  <input type="date" id="paydate-${tenant.id}" value="${new Date().toISOString().split('T')[0]}">
+                </div>
+                <div class="form-field">
+                  <label>Amount (₹)</label>
+                  <input type="number" id="payamt-${tenant.id}" placeholder="0" min="1">
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Note (optional)</label>
+                <input type="text" id="paynote-${tenant.id}" placeholder="e.g. cash, UPI, partial">
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap">
+                <button class="btn-save" onclick="addPayment(${tenant.id});event.stopPropagation()">SAVE</button>
+                <button class="btn-cancel" onclick="togglePayForm(${tenant.id});event.stopPropagation()">CANCEL</button>
+                ${due>0 ? `<button class="btn-full" onclick="fillFull(${tenant.id});event.stopPropagation()">FILL FULL ₹${fmt(due)}</button>` : ''}
+              </div>
+            </div>
+
+            ${carry>0 ? `
+            <div style="margin-top:14px;padding:10px 12px;background:rgba(160,125,224,.06);border:1px solid rgba(160,125,224,.2);border-radius:7px;">
+              <div style="font-size:.7rem;color:var(--carry);font-weight:600;letter-spacing:.8px;margin-bottom:6px;text-transform:uppercase">Carried Over Breakdown</div>
+              ${getCarryBreakdown(data, tenant.id)}
+            </div>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function getCarryBreakdown(data, tenantId) {
+  const mkey = getMonthKey();
+  const tenant = data.tenants.find(t => t.id === tenantId);
+  let html = '';
+  const sortedKeys = Object.keys(data.months).sort();
+  for (const key of sortedKeys) {
+    if (key >= mkey) continue;
+    const tm = data.months[key][tenantId];
+    if (!tm) continue;
+    const bill = tenant.rent + (tm.units * RATE);
+    const paid = tm.payments.reduce((s,p)=>s+p.amount, 0);
+    const due = bill - paid;
+    if (due > 0) {
+      const [y,m] = key.split('-');
+      html += `<div style="display:flex;justify-content:space-between;font-size:.75rem;margin-bottom:4px">
+        <span style="color:var(--text-dim)">${MONTHS[parseInt(m)-1]} ${y}</span>
+        <span style="color:var(--carry);font-family:'Rajdhani',sans-serif;font-weight:600">₹${fmt(due)}</span>
+      </div>`;
+    }
+  }
+  return html || '<span style="font-size:.72rem;color:var(--text-dim)">—</span>';
+}
+
+/* ─── Actions ─── */
+function toggleCard(id) {
+  const body = document.querySelector(`.tenant-body[data-tid="${id}"]`);
+  const btn = body.previousElementSibling.querySelector('.expand-btn');
+  body.classList.toggle('open'); btn.classList.toggle('open');
+}
+
+function updateUnits(id, val) {
+  const data = loadData();
+  getTM(data, id).units = Math.max(0, parseInt(val)||0);
+  saveData(data); reRenderKeepOpen(id);
+}
+
+function updateRent(id, val) {
+  const data = loadData();
+  data.tenants.find(t=>t.id===id).rent = Math.max(0, parseInt(val)||0);
+  saveData(data); reRenderKeepOpen(id);
+}
+
+function reRenderKeepOpen(id) {
+  render();
+  setTimeout(() => {
+    const body = document.querySelector(`.tenant-body[data-tid="${id}"]`);
+    if (body && !body.classList.contains('open')) {
+      body.classList.add('open');
+      body.previousElementSibling.querySelector('.expand-btn').classList.add('open');
+    }
+  }, 5);
+}
+
+function togglePayForm(id) {
+  document.getElementById('payform-'+id).classList.toggle('open');
+}
+
+function fillFull(id) {
+  const data = loadData();
+  const due = calcFinalDue(data, id);
+  const el = document.getElementById('payamt-'+id);
+  if (el && due > 0) el.value = due;
+}
+
+function addPayment(id) {
+  const date = document.getElementById('paydate-'+id).value;
+  const amt = parseFloat(document.getElementById('payamt-'+id).value);
+  const note = document.getElementById('paynote-'+id).value.trim();
+  if (!date || !amt || amt<=0) { alert('Enter a valid date and amount.'); return; }
+  const data = loadData();
+  getTM(data, id).payments.push({ date: fmtDate(date), amount: amt, note });
+  saveData(data);
+  render();
+  setTimeout(() => {
+    const body = document.querySelector(`.tenant-body[data-tid="${id}"]`);
+    if (body) { body.classList.add('open'); body.previousElementSibling.querySelector('.expand-btn').classList.add('open'); }
+    const pf = document.getElementById('payform-'+id);
+    if (pf) pf.classList.add('open');
+  }, 5);
+}
+
+function deletePayment(id, idx) {
+  if (!confirm('Delete this payment record?')) return;
+  const data = loadData();
+  getTM(data, id).payments.splice(idx,1);
+  saveData(data); reRenderKeepOpen(id);
+}
+
+function changeMonth(dir) {
+  currentMonth += dir;
+  if (currentMonth>11){currentMonth=0;currentYear++;}
+  if (currentMonth<0){currentMonth=11;currentYear--;}
+  render();
+}
+
+function fmt(n) { return (n||0).toLocaleString('en-IN'); }
+function fmtDate(s) {
+  const d = new Date(s+'T00:00:00');
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+/* ─── Edit modal ─── */
+function openEditModal(id) {
+  const data = loadData();
+  const t = data.tenants.find(t=>t.id===id);
+  editingTenantId = id;
+  document.getElementById('editName').value = t.name;
+  document.getElementById('editRoom').value = t.room;
+  document.getElementById('editRent').value = t.rent;
+  document.getElementById('editModal').classList.add('open');
+}
+function saveEdit() {
+  const data = loadData();
+  const t = data.tenants.find(t=>t.id===editingTenantId);
+  t.name = document.getElementById('editName').value.trim() || t.name;
+  t.room = document.getElementById('editRoom').value.trim() || t.room;
+  t.rent = parseInt(document.getElementById('editRent').value)||t.rent;
+  saveData(data); closeModal('editModal'); render();
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.getElementById('editModal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal('editModal'); });
+document.getElementById('settingsModal').addEventListener('click', e=>{ if(e.target===e.currentTarget) closeModal('settingsModal'); });
+
+/* ─── Cloud sync (JSONBin.io) ─── */
+function getCloudConfig() {
+  return {
+    key: localStorage.getItem('kb_key')||'',
+    binId: localStorage.getItem('kb_bin')||''
+  };
+}
+
+function openSettings() {
+  const cfg = getCloudConfig();
+  document.getElementById('jsonbinKey').value = cfg.key;
+  document.getElementById('jsonbinBinId').value = cfg.binId;
+  document.getElementById('settingsSuccess').className = 'modal-success';
+  document.getElementById('settingsError').className = 'modal-error';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+async function saveSettings() {
+  const key = document.getElementById('jsonbinKey').value.trim();
+  const binId = document.getElementById('jsonbinBinId').value.trim();
+  const successEl = document.getElementById('settingsSuccess');
+  const errorEl = document.getElementById('settingsError');
+  successEl.className = 'modal-success'; errorEl.className = 'modal-error';
+
+  if (!key) { errorEl.textContent='Please enter your JSONBin Master Key.'; errorEl.className='modal-error show'; return; }
+
+  // Try to create or validate
+  try {
+    let bid = binId;
+    if (!bid) {
+      // Create new bin
+      const res = await fetch('https://api.jsonbin.io/v3/b', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', 'X-Master-Key':key, 'X-Bin-Name':'KirayaTracker', 'X-Private':'true' },
+        body: JSON.stringify(loadData())
+      });
+      if (!res.ok) throw new Error(`Failed to create bin (${res.status}). Check your API key.`);
+      const d = await res.json();
+      bid = d.metadata.id;
+    } else {
+      // Validate existing bin
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${bid}/latest`, {
+        headers:{ 'X-Master-Key':key }
+      });
+      if (!res.ok) throw new Error(`Could not access bin (${res.status}). Check key and Bin ID.`);
+    }
+    localStorage.setItem('kb_key', key);
+    localStorage.setItem('kb_bin', bid);
+    document.getElementById('jsonbinBinId').value = bid;
+    successEl.textContent = `✓ Connected! Bin ID: ${bid}`;
+    successEl.className = 'modal-success show';
+    updateSyncBtn('idle');
+  } catch(e) {
+    errorEl.textContent = '✕ '+e.message;
+    errorEl.className = 'modal-error show';
+  }
+}
+
+function clearCloudSettings() {
+  if (!confirm('Remove cloud sync settings?')) return;
+  localStorage.removeItem('kb_key'); localStorage.removeItem('kb_bin');
+  document.getElementById('jsonbinKey').value='';
+  document.getElementById('jsonbinBinId').value='';
+  document.getElementById('settingsSuccess').className='modal-success';
+  const errorEl=document.getElementById('settingsError');
+  errorEl.textContent='Cloud settings cleared.'; errorEl.className='modal-error show';
+  updateSyncBtn('idle');
+}
+
+function updateSyncBtn(state) {
+  const btn=document.getElementById('syncBtn');
+  const icon=document.getElementById('syncIcon');
+  const label=document.getElementById('syncLabel');
+  btn.className='sync-btn';
+  if(state==='syncing'){btn.classList.add('syncing');icon.textContent='↻';label.textContent='SYNCING...';}
+  else if(state==='synced'){btn.classList.add('synced');icon.textContent='✓';label.textContent='SYNCED';setTimeout(()=>updateSyncBtn('idle'),3000);}
+  else if(state==='error'){btn.classList.add('error');icon.textContent='✕';label.textContent='FAILED';}
+  else{icon.textContent='☁';label.textContent='SYNC';}
+}
+
+async function syncNow() {
+  const cfg = getCloudConfig();
+  if (!cfg.key || !cfg.binId) { openSettings(); return; }
+  updateSyncBtn('syncing');
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${cfg.binId}`, {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json', 'X-Master-Key':cfg.key },
+      body: JSON.stringify(loadData())
+    });
+    if (!res.ok) throw new Error(res.status);
+    updateSyncBtn('synced');
+  } catch(e) {
+    updateSyncBtn('error');
+    setTimeout(()=>updateSyncBtn('idle'), 4000);
+  }
+}
+
+/* Pull data from cloud on load (if configured) */
+async function pullFromCloud() {
+  const cfg = getCloudConfig();
+  if (!cfg.key || !cfg.binId) return;
+  try {
+    const res = await fetch(`https://api.jsonbin.io/v3/b/${cfg.binId}/latest`, {
+      headers:{ 'X-Master-Key':cfg.key }
+    });
+    if (!res.ok) return;
+    const d = await res.json();
+    const cloudData = d.record;
+    // Merge: cloud wins, but only if it has more months data
+    const localData = loadData();
+    const localKeys = Object.keys(localData.months||{}).length;
+    const cloudKeys = Object.keys(cloudData.months||{}).length;
+    if (cloudKeys >= localKeys) {
+      saveData(cloudData);
+      render();
+    }
+  } catch(e) { /* silent fail */ }
+}
+
+render();
+pullFromCloud();
+</script>
+</body>
+</html>
